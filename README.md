@@ -1,5 +1,9 @@
 # splice
 
+> **Preview.** Early and changing: the config, rule format and CLI may break between 0.x versions.
+> Not on npm yet; run it from a clone (Node 22.18+). Feedback and issues are welcome.
+> splice calls the Claude API: a run sends the rule and the files it reads to Anthropic, and costs tokens.
+
 Proposes mutants for [tether](https://github.com/andersonkxiass/tether) rules with Claude, and
 keeps only the ones tether proves.
 
@@ -67,3 +71,9 @@ printed at the end.
 ## License
 
 MIT
+
+## Related
+
+- [tether](https://github.com/andersonkxiass/tether): rules tied to deterministic verifiers, proven by fixtures and mutants.
+- splice (this repo): proposes mutants for untested rules with Claude; tether judges each one.
+- [docket](https://github.com/andersonkxiass/docket): keeps issue-tracker tickets in step with tether findings.
