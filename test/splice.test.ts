@@ -5,9 +5,10 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { after, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { main } from "../src/cli.ts";
+import { main, render } from "../src/cli.ts";
 import { buildContext, selectFiles } from "../src/context.ts";
-import { propose, type ProposeOptions } from "../src/propose.ts";
+import { propose, type ProposeOptions, type RuleResult } from "../src/propose.ts";
+import { summarize } from "../src/summary.ts";
 import { firstMessage, type Proposal, type Proposer } from "../src/proposer.ts";
 import { Tether, type TetherRule } from "../src/tether.ts";
 import { EditError, Workspace } from "../src/workspace.ts";
@@ -162,6 +163,40 @@ describe("propose", { skip: !existsSync(tetherCli) && `tether not found at ${tet
       process.chdir(cwd);
       console.error = error;
     }
+  });
+});
+
+describe("summary", () => {
+  const result = (outcome: RuleResult["outcome"], attempts: string[], tokens: number): RuleResult => ({
+    rule: "R-1",
+    title: "t",
+    outcome,
+    detail: "",
+    attempts: attempts.map((a) => ({ summary: "s", result: a, detail: "" })),
+    usage: { input: tokens, output: 1, cacheRead: 2, cacheWrite: 3 },
+  });
+  const results = [
+    result("accepted", ["edits did not apply", "verifier pass", "violation"], 100),
+    result("possible-gap", ["verifier pass, model insists"], 10),
+    result("failed", ["verifier pass", "verifier error"], 10),
+    result("error", [], 10),
+  ];
+
+  test("counts rejections by reason and spreads all tokens over accepted mutants", () => {
+    assert.deepEqual(summarize(results), {
+      proposals: 6,
+      accepted: 1,
+      possibleGaps: 1,
+      rejected: { "edits did not apply": 1, "verifier pass": 2, "verifier error": 1 },
+      usage: { input: 130, output: 4, cacheRead: 8, cacheWrite: 12 },
+      tokensPerAccepted: 154,
+    });
+    assert.match(render(results, true), /6 judged, 1 accepted, 1 possible gap\(s\), 4 rejected/);
+  });
+
+  test("no accepted mutant: no cost per mutant, but the spend is shown", () => {
+    assert.equal(summarize(results.slice(2)).tokensPerAccepted, null);
+    assert.match(render(results.slice(2), true), /none accepted \(32 spent\)/);
   });
 });
 

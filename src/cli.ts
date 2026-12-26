@@ -3,6 +3,7 @@ import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { propose, type RuleResult } from "./propose.ts";
+import { summarize, totalTokens } from "./summary.ts";
 import { ClaudeProposer, type ClaudeOptions, type Proposer } from "./proposer.ts";
 import { Tether, TetherError } from "./tether.ts";
 
@@ -102,16 +103,15 @@ export async function main(argv: string[], makeProposer: (o: ClaudeOptions) => P
     throw error;
   }
 
-  if (values.json) console.log(JSON.stringify({ schemaVersion: 1, results }, null, 2));
+  if (values.json) console.log(JSON.stringify({ schemaVersion: 1, results, summary: summarize(results) }, null, 2));
   else console.log(render(results, values.write));
   if (results.some((r) => r.outcome === "error")) return EXIT.error;
   if (results.some((r) => r.outcome === "failed" || r.outcome === "possible-gap")) return EXIT.findings;
   return EXIT.ok;
 }
 
-function render(results: RuleResult[], write: boolean): string {
+export function render(results: RuleResult[], write: boolean): string {
   const lines: string[] = [];
-  const total = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
   for (const r of results) {
     if (r.outcome === "skipped") continue;
     lines.push(`${r.outcome.padEnd(12)} ${r.rule} ${r.title}`);
@@ -120,7 +120,6 @@ function render(results: RuleResult[], write: boolean): string {
     for (const [i, a] of r.attempts.entries()) lines.push(`             attempt ${i + 1}: ${a.result} (${a.summary})`);
     if (r.written) lines.push(`             written: ${r.written}`);
     else if (r.patch) lines.push(r.patch.replace(/^/gm, "             | ").trimEnd());
-    for (const key of Object.keys(total) as (keyof typeof total)[]) total[key] += r.usage?.[key] ?? 0;
   }
   const skipped = results.filter((r) => r.outcome === "skipped");
   const byReason = new Map<string, RuleResult[]>();
@@ -128,7 +127,12 @@ function render(results: RuleResult[], write: boolean): string {
   if (skipped.length) lines.push("");
   for (const [reason, rs] of byReason) lines.push(`skipped ${rs.map((r) => r.rule).join(", ")}: ${reason}`);
   if (results.some((r) => r.usage)) {
-    lines.push(`tokens: ${total.input} input, ${total.cacheRead} cache read, ${total.cacheWrite} cache write, ${total.output} output`);
+    const { proposals, accepted, possibleGaps, rejected, usage, tokensPerAccepted } = summarize(results);
+    const rejections = Object.values(rejected).reduce((a, b) => a + b, 0);
+    const reasons = Object.entries(rejected).map(([reason, n]) => `${n} ${reason}`);
+    lines.push("", `proposals: ${proposals} judged, ${accepted} accepted, ${possibleGaps} possible gap(s), ${rejections} rejected${reasons.length ? ` (${reasons.join(", ")})` : ""}`);
+    lines.push(`tokens: ${usage.input} input, ${usage.cacheRead} cache read, ${usage.cacheWrite} cache write, ${usage.output} output`);
+    lines.push(`tokens per accepted mutant: ${tokensPerAccepted === null ? `none accepted (${totalTokens(usage)} spent)` : `${tokensPerAccepted}, rejected proposals and failed rules included`}`);
   }
   if (!write && results.some((r) => r.outcome === "accepted")) lines.push("run with --write to save the accepted mutants in the context repo");
   return lines.join("\n") || "nothing to propose";

@@ -65,8 +65,10 @@ ant auth login   # or set ANTHROPIC_API_KEY
 `--budget-chars` (200 000 by default) of the repo files the rule watches. These are sent to the
 Claude API. Run it only on code you may send there.
 
-Cost: one request per attempt. Retries reuse the cached rule and code, and the token totals are
-printed at the end.
+Cost: one request per attempt. Retries reuse the cached rule and code. The run ends with the token
+totals, the tokens spent per accepted mutant (rejected proposals and failed rules included) and how
+many proposals were rejected, by reason; `--json` has the same in `summary`. Token kinds are priced
+differently, so use the split, not the sum, to work out money.
 
 ## License
 
