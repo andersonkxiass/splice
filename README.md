@@ -1,7 +1,7 @@
 # splice
 
 > **Preview.** Early and changing: the config, rule format and CLI may break between 0.x versions.
-> Not on npm yet; run it from a clone (Node 22.18+). Feedback and issues are welcome.
+> Feedback and issues are welcome.
 > splice calls the Claude API: a run sends the rule and the files it reads to Anthropic, and costs tokens.
 
 Proposes mutants for [tether](https://github.com/andersonkxiass/tether) rules with Claude, and
@@ -52,7 +52,13 @@ Exit codes: 0 all accepted or skipped, 1 something failed or is a possible gap, 
 
 ## Setup
 
-Node 22.18 or later, and tether on the `PATH`, or named with `--tether "<command>"` or `$TETHER`.
+Node 22.18 or later. splice runs tether, so install both:
+
+```sh
+npm install -g @andersonk/tether @andersonk/splice     # the commands are `tether` and `splice`
+```
+
+If tether is not on the `PATH`, name it with `--tether "<command>"` or `$TETHER`.
 
 splice calls the Claude API (`claude-opus-5-5` by default, adaptive thinking, effort `high`)
 with the server-side refusal fallback on. Credentials come from the environment:

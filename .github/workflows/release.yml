@@ -1,0 +1,45 @@
+name: release
+
+# Publishes to npm when a GitHub release is published. The tag must match the version in package.json.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # signs the npm provenance statement
+    steps:
+      - uses: actions/checkout@v4
+      # The tests run proposals through a real tether. Without it they are skipped, so it must be here.
+      - uses: actions/checkout@v4
+        with:
+          repository: andersonkxiass/tether
+          ref: v0.3.0
+          path: .tether
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+      - run: npm ci --omit=dev
+        working-directory: .tether
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+        env:
+          TETHER_CLI: ${{ github.workspace }}/.tether/src/cli.ts
+      - run: npm run build
+      - name: The tag, package.json and the CLI agree on the version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          test "$TAG" = "v$(node -p 'require("./package.json").version')"
+          test "$TAG" = "v$(node dist/cli.js --version)"
+      - run: npm publish --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

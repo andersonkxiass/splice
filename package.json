@@ -1,7 +1,6 @@
 {
-  "name": "splice",
+  "name": "@andersonk/splice",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -16,14 +15,36 @@
     "typescript": "^7.1.2"
   },
   "description": "Proposes mutants for tether rules with Claude; tether judges every proposal.",
+  "keywords": [
+    "tether",
+    "mutation-testing",
+    "rules",
+    "guardrails",
+    "ai-agents",
+    "claude",
+    "cli"
+  ],
+  "homepage": "https://github.com/andersonkxiass/splice#readme",
+  "bugs": "https://github.com/andersonkxiass/splice/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andersonkxiass/splice.git"
+  },
   "bin": {
     "splice": "dist/cli.js"
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "splice": "node src/cli.ts",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"test/**/*.test.ts\""
+    "test": "node --test \"test/**/*.test.ts\"",
+    "prepack": "npm run build"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  }
 }
